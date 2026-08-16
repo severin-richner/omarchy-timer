@@ -74,8 +74,12 @@ Item {
   }
 
   function persist() {
-    if (!active) stateFile.setText("")
-    else stateFile.setText(timerType + " " + endTime + " " + workSeconds + " " + breakSeconds + "\n")
+    if (!active) return
+    stateFile.setText(timerType + " " + endTime + " " + workSeconds + " " + breakSeconds + "\n")
+  }
+
+  function persistClear() {
+    stateFile.setText("")
   }
 
   function applyState(raw) {
@@ -136,7 +140,7 @@ Item {
     if (timerType === "t") {
       notify("Time is up!")
       clearState()
-      persist()
+      persistClear()
       return
     }
 
@@ -146,7 +150,7 @@ Item {
 
   function cancel() {
     clearState()
-    persist()
+    persistClear()
     errorText = ""
   }
 

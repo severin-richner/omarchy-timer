@@ -11,6 +11,7 @@ BarWidget {
   property string timerType: ""
   property int endTime: 0
   property int secondsLeft: 0
+  property bool compact: false
 
   readonly property bool active: timerType !== "" && endTime > 0
   readonly property string statePath: Quickshell.env("XDG_RUNTIME_DIR") + "/better-omarchy-active-timer"
@@ -20,7 +21,6 @@ BarWidget {
     b: { icon: "󰌪", label: "Break" }
   })
   readonly property var meta: kinds[timerType] || kinds.t
-  readonly property bool compact: setting("compact", false) === true
   readonly property string statusText: meta.label + ": " + formatTime(secondsLeft) + " remaining"
   readonly property string labelText: compact ? meta.icon : meta.icon + " " + formatTime(secondsLeft)
 
@@ -57,10 +57,7 @@ BarWidget {
   }
 
   function toggleCompact() {
-    var entry = { id: root.moduleName, compact: !root.compact }
-    root.settings = entry
-    if (root.bar && root.bar.shell && typeof root.bar.shell.updateEntryInline === "function")
-      root.bar.shell.updateEntryInline(root.moduleName, entry)
+    compact = !compact
   }
 
   visible: active
@@ -92,9 +89,9 @@ BarWidget {
     fontSize: Style.font.caption
     horizontalMargin: 6
     tooltipText: root.statusText + "\nLeft click to toggle countdown · Right click to cancel"
-    onPressed: function(b) {
-      if (b === Qt.RightButton) root.cancel()
-      else if (b === Qt.LeftButton) root.toggleCompact()
+    onPressed: function(mouseButton) {
+      if (mouseButton === Qt.RightButton) root.cancel()
+      else if (mouseButton === Qt.LeftButton) root.toggleCompact()
     }
   }
 }
