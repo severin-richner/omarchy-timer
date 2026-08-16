@@ -21,7 +21,6 @@ BarWidget {
     b: { icon: "󰌪", label: "Break" }
   })
   readonly property var meta: kinds[timerType] || kinds.t
-  readonly property string statusText: meta.label + ": " + formatTime(secondsLeft) + " remaining"
   readonly property string labelText: compact ? meta.icon : meta.icon + " " + formatTime(secondsLeft)
 
   function pad2(n) {
@@ -52,6 +51,11 @@ BarWidget {
   }
 
   function cancel() {
+    // Overlay owns the timer; ask it to clear (same as shell call … cancel).
+    if (root.bar && root.bar.shell && typeof root.bar.shell.callIfLoaded === "function") {
+      root.bar.shell.callIfLoaded(root.moduleName, "cancel", "")
+      return
+    }
     if (bar) bar.run("rm -f " + Util.shellQuote(statePath))
     applyState("")
   }
@@ -88,10 +92,12 @@ BarWidget {
     text: root.labelText
     fontSize: Style.font.caption
     horizontalMargin: 6
-    tooltipText: root.statusText + "\nLeft click to toggle countdown · Right click to cancel"
-    onPressed: function(mouseButton) {
-      if (mouseButton === Qt.RightButton) root.cancel()
-      else if (mouseButton === Qt.LeftButton) root.toggleCompact()
+    tooltipText: "Left click to toggle countdown · Right click to cancel"
+    // Same branching style as omarchy.power / omarchy.clock:
+    // right-click = secondary action, any other button = primary.
+    onPressed: function(b) {
+      if (b === Qt.RightButton) root.cancel()
+      else root.toggleCompact()
     }
   }
 }
