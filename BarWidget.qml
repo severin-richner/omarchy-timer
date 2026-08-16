@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import qs.Commons
 import qs.Ui
 
@@ -9,18 +10,18 @@ BarWidget {
   moduleName: "better.omarchy-timer"
 
   property bool opened: false
-  property bool popoutSwitchClosing: false
   property string timerType: ""
   property int endTime: 0
   property int workSeconds: 0
   property int breakSeconds: 0
   property int secondsLeft: 0
+  property string durationInput: ""
   property string errorText: ""
   property int handledEndTime: 0
 
   readonly property bool active: timerType !== "" && endTime > 0
   readonly property color foreground: bar ? bar.foreground : Color.foreground
-  readonly property color urgent: bar ? bar.urgent : Color.urgent
+  readonly property color overlayForeground: Color.menu.text
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
   readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR")
   readonly property string statePath: {
@@ -37,9 +38,6 @@ BarWidget {
     ? meta.label + ": " + formatTime(secondsLeft) + " remaining"
     : ""
   readonly property string labelText: active ? meta.icon + " " + formatTime(secondsLeft) : ""
-  readonly property string hintText: active
-    ? statusText + "\nClick to cancel"
-    : "Set a timer (15m or 25m/5m)"
 
   function pad2(n) {
     return n < 10 ? "0" + n : String(n)
@@ -175,7 +173,7 @@ BarWidget {
   }
 
   function submit() {
-    startFromSpec(durationField.text)
+    startFromSpec(durationInput)
   }
 
   function finish() {
@@ -209,23 +207,21 @@ BarWidget {
   function open() {
     opened = true
     errorText = ""
-    if (durationField) durationField.text = ""
+    durationInput = ""
+    Qt.callLater(function() { keyCatcher.forceActiveFocus() })
   }
 
   function close() {
     opened = false
   }
 
-  function closeForPopoutSwitch() {
-    popoutSwitchClosing = true
-    close()
-    Qt.callLater(function() { popoutSwitchClosing = false })
-  }
-
   function toggle() {
     opened ? close() : open()
   }
 
+  // Hidden on the bar unless a timer is running. Stay mapped while the
+  // overlay is open so the layer-shell window can take keyboard focus.
+  visible: active || opened
   implicitWidth: active ? button.implicitWidth : 0
   implicitHeight: active ? button.implicitHeight : 0
 
@@ -271,38 +267,84 @@ BarWidget {
     text: root.labelText
     fontSize: Style.font.caption
     horizontalMargin: 6
-    tooltipText: root.hintText
+    tooltipText: root.statusText + "\nClick to cancel"
     onPressed: root.cancel()
   }
 
-  KeyboardPanel {
+  PanelWindow {
     id: panel
-    anchorItem: button
-    bar: root.bar
-    owner: root
-    open: root.opened
-    centerOnBar: true
-    focusTarget: root.active ? keyCatcher : durationField
-    contentWidth: panel.fittedContentWidth(Style.space(280))
-    contentHeight: panel.fittedContentHeight(form.implicitHeight)
+    visible: root.opened
+    anchors { top: true; bottom: true; left: true; right: true }
+    color: "transparent"
+    WlrLayershell.namespace: "better-omarchy-timer"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: root.opened ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    exclusionMode: ExclusionMode.Ignore
 
-    PanelKeyCatcher {
-      id: keyCatcher
+    Rectangle {
       anchors.fill: parent
-      blocked: durationField.activeFocus
-      onCloseRequested: root.close()
-      onReturnRequested: root.submit()
+      color: Color.menu.scrim
+    }
+
+    MouseArea {
+      anchors.fill: parent
+      onClicked: root.close()
+    }
+
+    BorderSurface {
+      id: card
+      width: Math.min(Style.space(320), panel.width - Style.gapsOut * 2)
+      height: form.implicitHeight + Style.spacing.panelPadding * 2
+      radius: Style.cornerRadius
+      anchors.centerIn: parent
+      color: Color.menu.background
+      borderSpec: Border.surfaceSpec("menu", "border", Color.menu.border, Math.max(1, Style.space(2)))
+      padding: Style.spacing.panelPadding
+
+      MouseArea {
+        anchors.fill: parent
+        onClicked: keyCatcher.forceActiveFocus()
+      }
+
+      Item {
+        id: keyCatcher
+        anchors.fill: parent
+        focus: true
+
+        Keys.priority: Keys.BeforeItem
+        Keys.onPressed: function(event) {
+          if (event.key === Qt.Key_Escape) {
+            if (root.durationInput) root.durationInput = ""
+            else root.close()
+            event.accepted = true
+          } else if (Util.editsFilter(event, root.durationInput)) {
+            root.durationInput = Util.editedFilter(event, root.durationInput)
+            event.accepted = true
+          } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            root.submit()
+            event.accepted = true
+          } else if (event.text && event.text.length === 1 && event.text.charCodeAt(0) >= 32 && event.text.charCodeAt(0) !== 127) {
+            root.durationInput += event.text
+            root.errorText = ""
+            event.accepted = true
+          }
+        }
+      }
 
       Column {
         id: form
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.leftMargin: card.contentLeftInset
+        anchors.rightMargin: card.contentRightInset
         spacing: Style.space(10)
 
         Text {
           width: parent.width
           text: "Better Omarchy Timer"
-          color: root.foreground
-          font.family: root.fontFamily
+          color: root.overlayForeground
+          font.family: Style.font.menuFamily
           font.pixelSize: Style.font.subtitle
           font.bold: true
         }
@@ -311,49 +353,31 @@ BarWidget {
           width: parent.width
           visible: root.active
           text: root.statusText
-          color: Qt.darker(root.foreground, 1.3)
-          font.family: root.fontFamily
+          color: Qt.darker(root.overlayForeground, 1.3)
+          font.family: Style.font.menuFamily
           font.pixelSize: Style.font.bodySmall
           wrapMode: Text.WordWrap
         }
 
-        TextField {
-          id: durationField
+        Text {
           width: parent.width
-          enabled: !root.active
           visible: !root.active
-          foreground: root.foreground
-          font.family: root.fontFamily
-          placeholderText: "15m or 25m/5m"
-          onAccepted: root.submit()
+          text: root.durationInput || "15m or 25m/5m..."
+          color: root.overlayForeground
+          opacity: root.durationInput ? 1 : 0.58
+          font.family: Style.font.menuFamily
+          font.pixelSize: Style.font.heading
+          elide: Text.ElideRight
         }
 
         Text {
           width: parent.width
           visible: root.errorText !== ""
           text: root.errorText
-          color: root.urgent
-          font.family: root.fontFamily
+          color: Color.urgent
+          font.family: Style.font.menuFamily
           font.pixelSize: Style.font.caption
           wrapMode: Text.WordWrap
-        }
-
-        Row {
-          spacing: Style.space(8)
-
-          Button {
-            text: "Start"
-            visible: !root.active
-            foreground: root.foreground
-            onClicked: root.submit()
-          }
-
-          Button {
-            text: "Cancel timer"
-            visible: root.active
-            foreground: root.foreground
-            onClicked: root.cancel()
-          }
         }
       }
     }
