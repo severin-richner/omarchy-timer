@@ -2,7 +2,9 @@
 
 Countdown and pomodoro timer for [Omarchy](https://omarchy.org/), as a native shell bar widget.
 
-Left-click the bar icon to set a duration (`15m`) or pomodoro (`25m/5m`). Right-click cancels. When the timer ends, Omarchy plays a sound and sends a notification.
+The icon stays hidden until a timer is running. Click it to cancel. When the timer ends, Omarchy plays a sound and sends a notification.
+
+Start a timer from a keybinding (or `omarchy-shell shell toggle better.omarchy-timer`): type `15m` or a pomodoro like `25m/5m`.
 
 > [!IMPORTANT]
 > Omarchy-specific. Depends only on packages already present on Omarchy.
@@ -13,7 +15,7 @@ Left-click the bar icon to set a duration (`15m`) or pomodoro (`25m/5m`). Right-
 omarchy plugin add https://github.com/severin-richner/omarchy-timer.git --enable
 ```
 
-## Optional keybindings
+## Keybindings
 
 In `~/.config/hypr/bindings.lua`:
 

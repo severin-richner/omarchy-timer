@@ -9,6 +9,7 @@ BarWidget {
   moduleName: "better.omarchy-timer"
 
   property bool opened: false
+  property bool popoutSwitchClosing: false
   property string timerType: ""
   property int endTime: 0
   property int workSeconds: 0
@@ -35,12 +36,10 @@ BarWidget {
   readonly property string statusText: active
     ? meta.label + ": " + formatTime(secondsLeft) + " remaining"
     : ""
-  readonly property string labelText: active
-    ? meta.icon + " " + formatTime(secondsLeft)
-    : kinds.t.icon
+  readonly property string labelText: active ? meta.icon + " " + formatTime(secondsLeft) : ""
   readonly property string hintText: active
-    ? statusText + "\nLeft click to edit · Right click to cancel"
-    : "Left click to set a timer\nExamples: 15m, 25m/5m"
+    ? statusText + "\nClick to cancel"
+    : "Set a timer (15m or 25m/5m)"
 
   function pad2(n) {
     return n < 10 ? "0" + n : String(n)
@@ -204,24 +203,31 @@ BarWidget {
     clearState()
     persist()
     errorText = ""
+    close()
   }
 
   function open() {
     opened = true
     errorText = ""
-    Qt.callLater(function() { durationField.forceActiveFocus() })
+    if (durationField) durationField.text = ""
   }
 
   function close() {
     opened = false
   }
 
+  function closeForPopoutSwitch() {
+    popoutSwitchClosing = true
+    close()
+    Qt.callLater(function() { popoutSwitchClosing = false })
+  }
+
   function toggle() {
     opened ? close() : open()
   }
 
-  implicitWidth: button.implicitWidth
-  implicitHeight: button.implicitHeight
+  implicitWidth: active ? button.implicitWidth : 0
+  implicitHeight: active ? button.implicitHeight : 0
 
   FileView {
     id: stateFile
@@ -261,87 +267,93 @@ BarWidget {
     id: button
     anchors.fill: parent
     bar: root.bar
+    visible: root.active
     text: root.labelText
     fontSize: Style.font.caption
     horizontalMargin: 6
     tooltipText: root.hintText
-    onPressed: function(b) {
-      if (b === Qt.RightButton) {
-        if (root.active) root.cancel()
-      } else {
-        root.toggle()
-      }
-    }
+    onPressed: root.cancel()
   }
 
-  PopupCard {
-    id: popup
+  KeyboardPanel {
+    id: panel
     anchorItem: button
     bar: root.bar
     owner: root
     open: root.opened
-    contentWidth: popup.fittedContentWidth(Style.space(280))
-    contentHeight: popup.fittedContentHeight(form.implicitHeight)
+    centerOnBar: true
+    focusTarget: root.active ? keyCatcher : durationField
+    contentWidth: panel.fittedContentWidth(Style.space(280))
+    contentHeight: panel.fittedContentHeight(form.implicitHeight)
 
-    Column {
-      id: form
+    PanelKeyCatcher {
+      id: keyCatcher
       anchors.fill: parent
-      spacing: Style.space(10)
+      blocked: durationField.activeFocus
+      onCloseRequested: root.close()
+      onReturnRequested: root.submit()
 
-      Text {
-        width: parent.width
-        text: "Better Omarchy Timer"
-        color: root.foreground
-        font.family: root.fontFamily
-        font.pixelSize: Style.font.subtitle
-        font.bold: true
-      }
+      Column {
+        id: form
+        anchors.fill: parent
+        spacing: Style.space(10)
 
-      Text {
-        width: parent.width
-        visible: root.active
-        text: root.statusText
-        color: Qt.darker(root.foreground, 1.3)
-        font.family: root.fontFamily
-        font.pixelSize: Style.font.bodySmall
-        wrapMode: Text.WordWrap
-      }
-
-      TextField {
-        id: durationField
-        width: parent.width
-        enabled: !root.active
-        foreground: root.foreground
-        font.family: root.fontFamily
-        placeholderText: "15m or 25m/5m"
-        onAccepted: root.submit()
-      }
-
-      Text {
-        width: parent.width
-        visible: root.errorText !== ""
-        text: root.errorText
-        color: root.urgent
-        font.family: root.fontFamily
-        font.pixelSize: Style.font.caption
-        wrapMode: Text.WordWrap
-      }
-
-      Row {
-        spacing: Style.space(8)
-
-        Button {
-          text: "Start"
-          enabled: !root.active
-          foreground: root.foreground
-          onClicked: root.submit()
+        Text {
+          width: parent.width
+          text: "Better Omarchy Timer"
+          color: root.foreground
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.subtitle
+          font.bold: true
         }
 
-        Button {
-          text: "Cancel timer"
+        Text {
+          width: parent.width
           visible: root.active
+          text: root.statusText
+          color: Qt.darker(root.foreground, 1.3)
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.bodySmall
+          wrapMode: Text.WordWrap
+        }
+
+        TextField {
+          id: durationField
+          width: parent.width
+          enabled: !root.active
+          visible: !root.active
           foreground: root.foreground
-          onClicked: root.cancel()
+          font.family: root.fontFamily
+          placeholderText: "15m or 25m/5m"
+          onAccepted: root.submit()
+        }
+
+        Text {
+          width: parent.width
+          visible: root.errorText !== ""
+          text: root.errorText
+          color: root.urgent
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.caption
+          wrapMode: Text.WordWrap
+        }
+
+        Row {
+          spacing: Style.space(8)
+
+          Button {
+            text: "Start"
+            visible: !root.active
+            foreground: root.foreground
+            onClicked: root.submit()
+          }
+
+          Button {
+            text: "Cancel timer"
+            visible: root.active
+            foreground: root.foreground
+            onClicked: root.cancel()
+          }
         }
       }
     }

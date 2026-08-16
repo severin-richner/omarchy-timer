@@ -12,7 +12,7 @@
   },
   "barWidget": {
     "displayName": "Better Omarchy Timer",
-    "description": "Click the bar icon to start a timer or pomodoro. Right-click cancels.",
+    "description": "Hidden until a timer is running. Summon with a keybind to set a duration; click the bar icon to cancel.",
     "category": "Time",
     "allowMultiple": false,
     "defaultSection": "center"
