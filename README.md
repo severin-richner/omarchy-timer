@@ -1,10 +1,10 @@
 # Better Omarchy Timer
 
-Countdown and pomodoro timer for [Omarchy](https://omarchy.org/), as a native shell bar widget.
+Countdown and pomodoro timer for [Omarchy](https://omarchy.org/).
 
-The icon stays hidden until a timer is running. Click it to cancel. When the timer ends, Omarchy plays a sound and sends a notification.
+The bar icon stays hidden until a timer is running. Left-click toggles icon-only vs countdown; right-click cancels. When the timer ends, Omarchy plays a sound and sends a notification.
 
-Start a timer from a keybinding (or `omarchy-shell shell toggle better.omarchy-timer`): type `15m` or a pomodoro like `25m/5m`.
+Start a timer with a keybinding: type `15m` or a pomodoro like `25m/5m`, then Enter.
 
 > [!IMPORTANT]
 > Omarchy-specific. Depends only on packages already present on Omarchy.

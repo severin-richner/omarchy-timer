@@ -5,14 +5,16 @@
   "version": "1.0.0",
   "author": "Severin Richner",
   "license": "MIT",
-  "description": "Countdown and pomodoro timer in the Omarchy bar. Click to set a duration, right-click to cancel.",
-  "kinds": ["bar-widget"],
+  "description": "Countdown and pomodoro timer. Summon the overlay to set a duration; the bar icon appears only while a timer is running.",
+  "kinds": ["overlay", "bar-widget"],
+  "keepLoaded": true,
   "entryPoints": {
+    "overlay": "TimerFlow.qml",
     "barWidget": "BarWidget.qml"
   },
   "barWidget": {
     "displayName": "Better Omarchy Timer",
-    "description": "Hidden until a timer is running. Summon with a keybind to set a duration; click the bar icon to cancel.",
+    "description": "Hidden until a timer is running. Left click toggles countdown; right click cancels.",
     "category": "Time",
     "allowMultiple": false,
     "defaultSection": "center"
