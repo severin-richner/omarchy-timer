@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "better.omarchy-timer",
+  "name": "Better Omarchy Timer",
+  "version": "1.0.0",
+  "author": "Severin Richner",
+  "license": "MIT",
+  "description": "Countdown and pomodoro timer in the Omarchy bar. Click to set a duration, right-click to cancel.",
+  "kinds": ["bar-widget"],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Better Omarchy Timer",
+    "description": "Click the bar icon to start a timer or pomodoro. Right-click cancels.",
+    "category": "Time",
+    "allowMultiple": false,
+    "defaultSection": "center"
+  }
+}
